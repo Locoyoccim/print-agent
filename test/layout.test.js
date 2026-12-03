@@ -525,8 +525,19 @@ test("layout: un concepto largo de salida se recorta al ancho del papel", () => 
   assert.match(t, /Compra de verdura[^\n]*-150\.00/);
 });
 
-test("layout: sin salidas (servidor anterior o lista vacia) el corte sale igual que antes", () => {
+test("layout: sin la llave a_entregar (servidor anterior) el corte sale igual que antes, aunque traiga salidas vacias", () => {
   const antes = render(corte);
-  assert.deepEqual(render({ ...corte, payload: { ...corte.payload, salidas: [], salidas_caja: 0, a_entregar: 280 } }), antes);
+  assert.deepEqual(render({ ...corte, payload: { ...corte.payload, salidas: [], salidas_caja: 0 } }), antes);
   assert.deepEqual(render({ ...corte, payload: { ...corte.payload, salidas: undefined } }), antes);
+});
+
+test("layout: con a_entregar el corte cerrado lo dice aunque no haya salidas; el renglon de salidas no sale", () => {
+  const t = texto(render({ ...corte, payload: { ...corte.payload, salidas: [], salidas_caja: 0, a_entregar: 280 } }));
+  assert.doesNotMatch(t, /Salidas de caja/);
+  assert.match(t, /A entregar\s+280\.00\n(?:\x1BE.)*Se queda de fondo\s+500\.00/);
+});
+
+test("layout: el corte parcial (caja abierta) no dice a entregar", () => {
+  const t = texto(render({ ...corte, payload: { ...corte.payload, contado: null, diferencia: null, a_entregar: 280 } }));
+  assert.doesNotMatch(t, /A entregar/);
 });

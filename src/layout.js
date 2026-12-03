@@ -288,7 +288,7 @@ export function renderCorte(p, { ancho = 80, zona, pagina } = {}) {
       const n_ = Number(p.ajuste.correcciones);
       for (const l of envolver(`Cifras con ${n_} correccion${n_ === 1 ? "" : "es"} de pago posterior${n_ === 1 ? "" : "es"} al cierre. Al cerrar: esperado ${dinero(p.ajuste.esperado_original)}, ${original}.`, n)) t.linea(l);
     }
-    if (salidas.length && p.a_entregar !== null && p.a_entregar !== undefined && Number.isFinite(Number(p.a_entregar))) {
+    if (p.a_entregar !== null && p.a_entregar !== undefined && Number.isFinite(Number(p.a_entregar))) {
       t.negrita(true).linea(dosColumnas("A entregar", dinero(p.a_entregar), n)).negrita(false);
       t.linea(dosColumnas("Se queda de fondo", dinero(p.fondo), n));
     }
