@@ -269,6 +269,13 @@ export function renderCorte(p, { ancho = 80, zona, pagina } = {}) {
   t.negrita(true).linea("EFECTIVO EN CAJA").negrita(false);
   t.linea(dosColumnas("Fondo inicial", dinero(p.fondo), n));
   if (Number(p.devoluciones_efectivo) > 0) t.linea(dosColumnas("Devoluciones (anulaciones)", `-${dinero(p.devoluciones_efectivo)}`, n));
+  // Salidas de caja del turno (efectivo del cajon para envios, hielo, verdura). Un servidor anterior no manda las llaves: sale como antes.
+  const salidas = Array.isArray(p.salidas) ? p.salidas.filter((s) => Number(s?.monto) > 0) : [];
+  if (salidas.length) {
+    const total = Number.isFinite(Number(p.salidas_caja)) && p.salidas_caja !== null ? Number(p.salidas_caja) : salidas.reduce((a, s) => a + Number(s.monto), 0);
+    t.linea(dosColumnas("Salidas de caja", `-${dinero(total)}`, n));
+    for (const s of salidas) t.linea(dosColumnas(`  ${String(s.concepto ?? "").replace(/\s+/g, " ").trim()}`, `-${dinero(s.monto)}`, n));
+  }
   t.linea(dosColumnas("Esperado", dinero(p.efectivo_esperado), n));
   if (cerrado) {
     t.linea(dosColumnas("Contado", dinero(p.contado), n));
@@ -280,6 +287,10 @@ export function renderCorte(p, { ancho = 80, zona, pagina } = {}) {
       const original = o === 0 ? "cuadraba" : `${o > 0 ? "sobrante" : "faltante"} ${dinero(Math.abs(o))}`;
       const n_ = Number(p.ajuste.correcciones);
       for (const l of envolver(`Cifras con ${n_} correccion${n_ === 1 ? "" : "es"} de pago posterior${n_ === 1 ? "" : "es"} al cierre. Al cerrar: esperado ${dinero(p.ajuste.esperado_original)}, ${original}.`, n)) t.linea(l);
+    }
+    if (salidas.length && p.a_entregar !== null && p.a_entregar !== undefined && Number.isFinite(Number(p.a_entregar))) {
+      t.negrita(true).linea(dosColumnas("A entregar", dinero(p.a_entregar), n)).negrita(false);
+      t.linea(dosColumnas("Se queda de fondo", dinero(p.fondo), n));
     }
   }
   if (p.nota) for (const l of envolver(`Nota: ${p.nota}`, n)) t.linea(l);

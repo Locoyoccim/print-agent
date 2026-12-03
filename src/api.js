@@ -1,4 +1,4 @@
-export const VERSION = "1.12.1";
+export const VERSION = "1.13.0";
 
 export class ApiError extends Error {
   constructor(message, status) {

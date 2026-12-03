@@ -510,3 +510,23 @@ test("layout: sin domicilio, llevar y mesa imprimen igual que antes", () => {
   assert.match(texto(render({ ...precuenta, payload: { ...precuenta.payload, mesa: null, llevar: "Luis", domicilio: null } })), /Llevar: Luis\s+Folio 7/);
   assert.doesNotMatch(texto(render(precuenta)), /DOMICILIO/);
 });
+
+const conSalidas = (extra, ancho = 80) => ({ ...corte, impresora: { ancho }, payload: { ...corte.payload, efectivo_esperado: 640, contado: 640, diferencia: 0, nota: null, salidas_caja: 150, a_entregar: 140, salidas: [{ concepto: "Envio a domicilio", monto: 100 }, { concepto: "Hielo", monto: 50 }], ...extra } });
+
+test("layout: el corte detalla las salidas de caja antes del esperado y cierra con a entregar y fondo", () => {
+  const t = texto(render(conSalidas({})));
+  assert.match(t, /Fondo inicial\s+500\.00\nSalidas de caja\s+-150\.00\n\s+Envio a domicilio\s+-100\.00\n\s+Hielo\s+-50\.00\n\s*Esperado\s+640\.00/);
+  assert.match(t, /DIFERENCIA\s+0\.00\n(?:\x1BE.)*A entregar\s+140\.00\n(?:\x1BE.)*Se queda de fondo\s+500\.00/);
+});
+
+test("layout: un concepto largo de salida se recorta al ancho del papel", () => {
+  const t = texto(render(conSalidas({ salidas: [{ concepto: "Compra de verdura y fruta para la barra de la tarde", monto: 150 }] }, 58)));
+  for (const l of t.replace(/\x1B[@E!ta].?/g, "").split("\n")) assert.ok(l.length <= 32, `renglon de ${l.length} columnas: ${l}`);
+  assert.match(t, /Compra de verdura[^\n]*-150\.00/);
+});
+
+test("layout: sin salidas (servidor anterior o lista vacia) el corte sale igual que antes", () => {
+  const antes = render(corte);
+  assert.deepEqual(render({ ...corte, payload: { ...corte.payload, salidas: [], salidas_caja: 0, a_entregar: 280 } }), antes);
+  assert.deepEqual(render({ ...corte, payload: { ...corte.payload, salidas: undefined } }), antes);
+});
