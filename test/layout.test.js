@@ -182,7 +182,7 @@ test("layout: el ticket muestra total, pagos por metodo, propina y cambio", () =
   assert.match(t, /TICKET DE VENTA/);
   assert.match(t, /Mesa 4\s+Folio 12/);
   assert.doesNotMatch(t, /Cajero/, "el ticket ya no imprime el nombre del cajero");
-  assert.match(t, /CAMBIO[^\n]*\n[^\n]*\n\n\n[^\n]*Gracias por su visita/, "tres renglones en blanco entre el cambio y el agradecimiento");
+  assert.match(t, /CAMBIO[^\n]*\n[^\n]*\n\n\n\n[^\n]*Gracias por su visita/, "cuatro renglones en blanco entre el cambio y el agradecimiento");
   assert.match(t, /2 Latte\s+110\.00/);
   assert.match(t, /TOTAL\s+230\.00/);
   assert.match(t, /Tarjeta\s+130\.00/);
@@ -584,4 +584,9 @@ test("layout: sin renglones repetidos el ticket sale igual que antes", () => {
   const a = render(ticket);
   const items = ticket.payload.items.map((i) => ({ ...i }));
   assert.deepEqual(render(conItems(ticket, items)), a);
+});
+
+test("layout: la precuenta deja cuatro renglones en blanco entre el total y el aviso", () => {
+  const t = texto(render(precuenta));
+  assert.match(t, /TOTAL\s+230\.00\n[^\n]*\n\n\n\n[^\n]*Precuenta: no es/);
 });

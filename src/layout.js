@@ -206,7 +206,7 @@ export function renderPrecuenta(p, { ancho = 80, zona, pagina } = {}) {
   t.linea(dosColumnas("Subtotal", dinero(subtotal), n));
   if (descuento > 0) t.linea(dosColumnas("Descuento", `-${dinero(descuento)}`, n));
   t.negrita(true).tamano(1, 2).linea(dosColumnas("TOTAL", dinero(total), n)).tamano(1, 1).negrita(false);
-  t.linea("");
+  t.linea("").linea("").linea("").linea("");
   t.alinear("centro");
   for (const l of envolver("Precuenta: no es un comprobante de pago.", n)) t.linea(l);
   return t.cortar().bytes();
@@ -257,8 +257,8 @@ export function renderTicket(p, { ancho = 80, zona, pagina, esCopia = false } = 
     for (const pago of p.pagos ?? []) if (!(Number(pago.monto) > 0) && pago.referencia) t.linea(`  Ref: ${pago.referencia}`);
   }
   if (Number(p.cambio) > 0) t.negrita(true).linea(dosColumnas("CAMBIO", dinero(p.cambio), n)).negrita(false);
-  // Tres renglones en blanco separan los importes del agradecimiento (antes uno: quedaba pegado al cambio).
-  t.linea("").linea("").linea("");
+  // Cuatro renglones en blanco separan los importes del agradecimiento (antes uno y luego tres: quedaba pegado al cambio).
+  t.linea("").linea("").linea("").linea("");
   t.alinear("centro");
   t.negrita(true).linea("Gracias por su visita").negrita(false);
   for (const l of envolver("Este ticket no es un comprobante fiscal.", n)) t.linea(l);
