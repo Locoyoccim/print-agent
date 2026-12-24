@@ -77,6 +77,33 @@ function encabezadoNegocio(t, p, n) {
   if (p.telefono) t.linea(`Tel. ${p.telefono}`);
 }
 
+// Lo que recibe el cliente junta lo pedido en distintos tiempos: el mismo producto, con las mismas opciones, al mismo precio neto
+// por pieza (el importe ya trae descuentos) y con la misma condicion de cortesia sale en un solo renglon con la cantidad sumada.
+// Conserva el lugar de la primera vez que se pidio. La comanda no pasa por aqui: la cocina necesita ver cada tiempo por separado.
+export function agruparRenglones(items) {
+  const grupos = new Map();
+  const salida = [];
+  for (const item of items ?? []) {
+    const cantidad = Number(item.cantidad);
+    const importe = Number(item.importe);
+    if (!(cantidad > 0) || !Number.isFinite(importe)) {
+      salida.push(item);
+      continue;
+    }
+    const llave = JSON.stringify([item.nombre, item.opciones ?? [], Boolean(item.cortesia), Math.round((importe / cantidad) * 100)]);
+    const previo = grupos.get(llave);
+    if (previo) {
+      previo.cantidad = Math.round((previo.cantidad + cantidad) * 1000) / 1000;
+      previo.importe = Math.round((previo.importe + importe) * 100) / 100;
+    } else {
+      const nuevo = { ...item, cantidad, importe };
+      grupos.set(llave, nuevo);
+      salida.push(nuevo);
+    }
+  }
+  return salida;
+}
+
 // Renglon de precuenta y ticket: cantidad y nombre a la izquierda, importe a la derecha. Si son varias piezas se aclara el precio de una
 // (calculado del importe, que ya trae descuentos y opciones, para que siempre cuadre con lo que se cobra).
 function renglonImporte(t, item, n) {
@@ -173,7 +200,7 @@ export function renderPrecuenta(p, { ancho = 80, zona, pagina } = {}) {
   cabeceraCuenta(t, p, n, zona);
   regla(t, n);
   // Las notas del renglon («sin cebolla») son para preparar: van en la comanda, no en lo que recibe el cliente.
-  for (const item of p.items) renglonImporte(t, item, n);
+  for (const item of agruparRenglones(p.items)) renglonImporte(t, item, n);
   regla(t, n);
   const { subtotal, descuento, total } = p.totales;
   t.linea(dosColumnas("Subtotal", dinero(subtotal), n));
@@ -208,7 +235,7 @@ export function renderTicket(p, { ancho = 80, zona, pagina, esCopia = false } = 
   regla(t, n);
   cabeceraCuenta(t, p, n, zona);
   regla(t, n);
-  for (const item of p.items) renglonImporte(t, item, n);
+  for (const item of agruparRenglones(p.items)) renglonImporte(t, item, n);
   regla(t, n);
   const { subtotal, descuento, total } = p.totales;
   if (descuento > 0) {

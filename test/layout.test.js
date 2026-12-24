@@ -541,3 +541,47 @@ test("layout: el corte parcial (caja abierta) no dice a entregar", () => {
   const t = texto(render({ ...corte, payload: { ...corte.payload, contado: null, diferencia: null, a_entregar: 280 } }));
   assert.doesNotMatch(t, /A entregar/);
 });
+
+// Lo pedido en distintos tiempos se suma en un solo renglon del ticket y la precuenta; la comanda sigue mostrando cada tiempo.
+const conItems = (def, items) => ({ ...def, payload: { ...def.payload, items } });
+const cafe = (extra = {}) => ({ cantidad: 1, nombre: "Cafe americano", opciones: [], notas: null, precio: 45, importe: 45, cortesia: false, ...extra });
+
+test("layout: el ticket y la precuenta suman el mismo producto pedido en dos tiempos", () => {
+  for (const def of [ticket, precuenta]) {
+    const t = visibles(texto(render(conItems(def, [cafe(), { ...cafe({ nombre: "Pan", precio: 30, importe: 30 }) }, cafe()])))).join("\n");
+    assert.equal((t.match(/Cafe americano/g) ?? []).length, 1, "un solo renglon");
+    assert.match(t, /2 Cafe americano\s+90\.00/);
+    assert.match(t, /\n {2}2 x 45\.00/);
+    assert.ok(t.indexOf("Cafe americano") < t.indexOf("1 Pan"), "queda donde se pidio la primera vez");
+  }
+});
+
+test("layout: no se suman renglones con otras opciones, otro precio neto o cortesia", () => {
+  const items = [
+    cafe(),
+    cafe({ opciones: ["Deslactosada"] }),
+    cafe({ importe: 40.5, descuento: 4.5 }),
+    cafe({ importe: 0, cortesia: true }),
+    cafe({ importe: 0, cortesia: true }),
+  ];
+  const t = visibles(texto(render(conItems(ticket, items)))).join("\n");
+  assert.equal((t.match(/ Cafe americano/g) ?? []).length, 4, "normal, deslactosada, con descuento y cortesia (las 2 cortesias se juntan)");
+  assert.match(t, /2 Cafe americano\s+CORTESIA/);
+  assert.match(t, /\+ Deslactosada/);
+});
+
+test("layout: cantidades decimales se suman sin arrastrar error de coma flotante", () => {
+  const t = visibles(texto(render(conItems(ticket, [cafe({ cantidad: 0.1, importe: 4.5 }), cafe({ cantidad: 0.2, importe: 9 })])))).join("\n");
+  assert.match(t, /0\.3 Cafe americano\s+13\.50/);
+});
+
+test("layout: la comanda no suma renglones repetidos", () => {
+  const t = texto(render(conItems(comanda, [{ cantidad: 1, nombre: "Latte", notas: null }, { cantidad: 1, nombre: "Latte", notas: null }])));
+  assert.equal((t.match(/1  Latte/g) ?? []).length, 2);
+});
+
+test("layout: sin renglones repetidos el ticket sale igual que antes", () => {
+  const a = render(ticket);
+  const items = ticket.payload.items.map((i) => ({ ...i }));
+  assert.deepEqual(render(conItems(ticket, items)), a);
+});
